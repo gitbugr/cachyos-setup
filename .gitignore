@@ -1,0 +1,4 @@
+# Your settings (see defaults.conf and examples/). Not committed.
+setup.conf
+__pycache__/
+*.pyc

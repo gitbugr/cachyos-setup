@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch NetworkManager profiles for WPA3 Wi-Fi (cachyos-setup)
+
+[Path]
+# NetworkManager writes keyfiles here (via rename) when a network is saved.
+PathChanged=/etc/NetworkManager/system-connections
+Unit=nm-wpa2-only.service
+
+[Install]
+WantedBy=multi-user.target

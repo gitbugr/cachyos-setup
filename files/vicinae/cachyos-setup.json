@@ -1,0 +1,33 @@
+// Vicinae, styled to match the rest of the desktop (cachyos-setup,
+// steps/38-desktop.sh), installed as ~/.config/vicinae/cachyos-setup.json and
+// imported by ~/.config/vicinae/settings.json, so changes made in Vicinae's
+// own settings window (written to settings.json) still win.
+{
+  "$schema": "https://vicinae.com/schemas/config.json",
+  // The desktop theme, rendered by theme-set into
+  // ~/.local/share/vicinae/themes/desktop-current.toml on every switch.
+  "theme": {
+    "dark": { "name": "desktop-current", "icon_theme": "auto" },
+    "light": { "name": "desktop-current", "icon_theme": "auto" }
+  },
+  "font": { "normal": { "family": "JetBrainsMono Nerd Font" } },
+  "launcher_window": {
+    // Square, a quiet 1 px edge, solid: like the bar's panels.
+    "opacity": 1,
+    "material": "none",
+    "rounding": 0,
+    "client_side_decorations": { "enabled": true, "border_width": 1, "shadow_size": 0 },
+    // Just the search bar until you type.
+    "compact_mode": { "enabled": true },
+    "size": { "width": 680, "height": 425 },
+    "clock": { "enabled": false },
+    "layer_shell": { "enabled": true, "keyboard_interactivity": "exclusive", "layer": "top" }
+  },
+  // Nothing matched: search files.
+  "fallbacks": ["files:search"],
+  "favorites": ["clipboard:history"],
+  "pop_to_root_on_close": true,
+  "telemetry": { "system_info": false },
+  "tray": { "enabled": false },
+  "updates": { "show_notice": false }
+}

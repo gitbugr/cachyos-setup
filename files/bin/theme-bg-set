@@ -1,0 +1,21 @@
+#!/bin/bash
+# theme-bg-set [image]   (cachyos-setup)
+# Shows an image as the wallpaper (swaybg) and remembers it in
+# ~/.config/theme/current/background. With no argument, shows the remembered
+# one (at login); an empty argument means plain black.
+set -uo pipefail
+# One at a time: two quick calls (login + a theme switch) must not leave two
+# swaybg processes running.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/theme-bg-set.lock"
+flock 9
+link="$HOME/.config/theme/current/background"
+if (( $# )); then
+  if [[ -n $1 ]]; then ln -sfn "$1" "$link"; else rm -f "$link"; fi
+fi
+pkill -x swaybg 2>/dev/null
+for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x swaybg >/dev/null || break; sleep 0.05; done
+if [[ -e $link ]]; then
+  setsid uwsm app -- swaybg -i "$link" -m fill >/dev/null 2>&1 9>&- &
+else
+  setsid uwsm app -- swaybg --color "#000000" >/dev/null 2>&1 9>&- &
+fi

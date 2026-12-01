@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Run Claude Code on the host, bypassing the sandbox redirect.
+exec claude "$@"

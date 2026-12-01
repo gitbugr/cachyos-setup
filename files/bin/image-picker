@@ -1,0 +1,42 @@
+#!/bin/bash
+# image-picker theme|background   (cachyos-setup, steps/38-desktop.sh)
+# Omarchy 4.5-style picker (~/.config/quickshell/picker): every theme as a
+# slice of its preview (Super + Ctrl + Shift + Space), or the current theme's
+# backgrounds (Super + Ctrl + W). Running it again closes it.
+set -uo pipefail
+THEMES="$HOME/.local/share/desktop-themes"
+USER_THEMES="$HOME/.config/theme/themes"
+CURRENT="$HOME/.config/theme/current"
+BIN="$HOME/.local/bin"
+
+if pgrep -f '(^|/)qs -c picker' >/dev/null; then pkill -f '(^|/)qs -c picker'; exit 0; fi
+
+list=$(mktemp --tmpdir picker.XXXXXX)
+trap 'sleep 2; rm -f "$list"' EXIT
+
+pretty() { sed -E 's/^[0-9]+-//; s/\.[^.]+$//; s/[-_]/ /g' <<<"$1" | awk '{for (i = 1; i <= NF; i++) $i = toupper(substr($i, 1, 1)) substr($i, 2)} 1'; }
+first_image() { find -L "$1" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) 2>/dev/null | sort | head -n1; }
+
+case ${1:-theme} in
+  theme)
+    selected=$(pretty "$(cat "$CURRENT/theme.name" 2>/dev/null)")
+    for dir in $( (ls -1d "$USER_THEMES"/*/ "$THEMES"/*/ 2>/dev/null) | xargs -n1 basename | sort -u); do
+      d="$USER_THEMES/$dir"; [[ -d $d ]] || d="$THEMES/$dir"
+      img="$d/preview.png"; [[ -f $img ]] || img=$(first_image "$d/backgrounds")
+      [[ -n $img ]] && printf '%s\t%s\t%s\n' "$(pretty "$dir")" "$img" "'$BIN/theme-set' '$dir'"
+    done >"$list"
+    ;;
+  background)
+    selected=$(readlink "$CURRENT/background" 2>/dev/null)
+    name=$(cat "$CURRENT/theme.name" 2>/dev/null)
+    find -L "$CURRENT/theme/backgrounds" "$HOME/.config/theme/backgrounds/$name" -maxdepth 1 -type f \
+      \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) 2>/dev/null | sort |
+      while IFS= read -r f; do printf '%s\t%s\t%s\n' "$(pretty "${f##*/}")" "$f" "'$BIN/theme-bg-set' '$f'"; done >"$list"
+    ;;
+  *) echo "Usage: image-picker theme|background" >&2; exit 1 ;;
+esac
+
+colors="$CURRENT/theme/colors.toml"
+get() { sed -nE "s/^$1 *= *\"([^\"]+)\".*/\1/p" "$colors" 2>/dev/null | head -n1; }
+PICKER_LIST=$list PICKER_SELECTED=$selected PICKER_FG=$(get foreground) PICKER_BG=$(get background) \
+  PICKER_ACCENT=$(get accent) qs -c picker -n

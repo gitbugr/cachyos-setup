@@ -1,0 +1,9 @@
+# Steps and lib are sourced bash files without a shebang.
+shell=bash
+external-sources=true
+# SC1090/1091: dynamic `source "$ROOT/lib/common.sh"`.
+# SC2034: DESC and friends are read by setup.sh after sourcing.
+# SC2046: unquoted $(...) where word splitting is the point (limits_match).
+# SC2064: traps expand paths when set, on purpose.
+# SC2164: hooks run with set -e, so a failed cd stops them anyway.
+disable=SC1090,SC1091,SC2034,SC2046,SC2064,SC2164

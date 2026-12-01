@@ -1,0 +1,11 @@
+[Unit]
+Description=Cap CPU package power (PL1 sustained, PL2 burst) to what the MacBook can cool
+# Also runs after resume: sleep can reset the limits.
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/rapl-limits 26.5 38
+
+[Install]
+WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

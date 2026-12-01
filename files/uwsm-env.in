@@ -1,0 +1,13 @@
+# Installed by cachyos-setup (steps/38-desktop.sh) as ~/.config/uwsm/env,
+# replacing CachyOS's (kept as env.orig). Rendered from setup.conf. Read by uwsm when Hyprland starts;
+# log out and back in after editing.
+export BROWSER=@BROWSER@
+export TERMINAL=@TERMINAL@
+export EDITOR=@EDITOR@
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_QPA_PLATFORMTHEME="qt6ct"
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export HYPRCURSOR_SIZE=24
+export XCURSOR_THEME="Adwaita"
+export XCURSOR_SIZE=24
+@GDK_SCALE@

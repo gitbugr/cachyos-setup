@@ -1,0 +1,6 @@
+# Installed by cachyos-setup's t2-ibridge step. The T2's internal USB
+# ethernet (Apple iBridge, 05ac:8233, cdc_ncm) only talks to the T2 chip and
+# never gets a DHCP lease. NetworkManager retried it every couple of minutes,
+# each attempt churning avahi and the journal. Matched by USB ID so real USB
+# ethernet adapters and phone tethering (also cdc_ncm) stay managed.
+SUBSYSTEM=="net", ACTION=="add|change", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="8233", ENV{NM_UNMANAGED}="1"

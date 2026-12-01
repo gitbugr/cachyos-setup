@@ -1,0 +1,11 @@
+[Unit]
+Description=Performance power profile under CPU load (cachyos-setup autoperf)
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/autoperf
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,8 @@
+[Unit]
+Description=Switch WPA3 Wi-Fi profiles to WPA2 (BCM4364 has no WPA3; cachyos-setup)
+After=NetworkManager.service
+Requires=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/nm-wpa2-only

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Page out idle app memory before it's needed (installed by cachyos-setup's
+# idle-reclaim step; run every minute by idle-reclaim.timer).
+#
+# The kernel only swaps under memory pressure, so idle apps sit in RAM until
+# something big (a sandbox VM, a heavy page) needs it, and that is when you
+# feel the stall. This asks the kernel to reclaim a small slice of anonymous
+# memory from the user's apps each minute. MGLRU picks the pages untouched
+# longest, so idle apps go first; zswap compresses them and later writes the
+# coldest to the swapfile. Page cache is left alone (swappiness=max), so this
+# doesn't throw away file cache that MemAvailable already counts as free.
+#
+# It backs off when apps start stalling on memory (the reclaimed pages were
+# actually in use) and stops once there is enough headroom.
+# Tune with IDLE_RECLAIM_* in idle-reclaim.service.
+set -u
+
+max_psi=${IDLE_RECLAIM_MAX_PSI:-0.50}         # back off above this % stalled (avg60)
+target=${IDLE_RECLAIM_TARGET_AVAIL:-50}       # stop at this % of RAM available
+pct=${IDLE_RECLAIM_PERCENT:-1}                # reclaim this % of app anon per run
+min=$((16 << 20)) max=$((128 << 20))
+
+cg=/sys/fs/cgroup/user.slice/user-$UID.slice/user@$UID.service/app.slice
+[[ -w $cg/memory.reclaim ]] || { echo "no writable $cg/memory.reclaim"; exit 0; }
+
+psi=$(awk '/^some/ { sub("avg60=", "", $3); print $3 }' "$cg/memory.pressure")
+if awk -v p="$psi" -v m="$max_psi" 'BEGIN { exit !(p > m) }'; then
+  echo "skip: apps stalled ${psi}% on memory in the last minute"; exit 0
+fi
+
+read -r total avail < <(awk '/^MemTotal:/ {t=$2} /^MemAvailable:/ {a=$2} END {print t, a}' /proc/meminfo)
+(( avail * 100 / total >= target )) && exit 0
+
+anon=$(awk '$1 == "anon" {print $2}' "$cg/memory.stat")
+step=$(( anon * pct / 100 ))
+(( step < min )) && step=$min
+(( step > max )) && step=$max
+
+before=$(awk '$1 == "anon" {print $2}' "$cg/memory.stat")
+# EAGAIN just means it reclaimed less than asked (nothing colder left).
+echo "$step swappiness=max" > "$cg/memory.reclaim" 2>/dev/null || true
+after=$(awk '$1 == "anon" {print $2}' "$cg/memory.stat")
+echo "paged out $(( (before - after) >> 20 )) MB of idle app memory (available $(( avail * 100 / total ))%, stall ${psi}%)"

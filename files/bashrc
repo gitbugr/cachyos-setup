@@ -1,0 +1,71 @@
+# ~/.bashrc, installed by cachyos-setup (steps/66-shell.sh).
+# The Omarchy shell you were used to, without Omarchy: starship prompt,
+# zoxide-backed cd, eza ls, fzf, mise, and the same short aliases.
+# Your own additions go in ~/.bashrc.local (never touched by setup).
+
+# Login-ish environment for non-interactive shells too.
+export EDITOR=nvim SUDO_EDITOR=nvim
+export PATH="$HOME/.local/bin:$PATH"
+command -v mise >/dev/null && eval "$(mise activate bash)"
+
+[[ $- != *i* ]] && return
+
+# History
+HISTSIZE=32768 HISTFILESIZE=32768 HISTCONTROL=ignoreboth
+shopt -s histappend checkwinsize
+PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+
+[[ -r /usr/share/bash-completion/bash_completion ]] && . /usr/share/bash-completion/bash_completion
+
+# Readline: case-insensitive completion, history search on Up/Down
+bind 'set completion-ignore-case on' 2>/dev/null
+bind 'set show-all-if-ambiguous on' 2>/dev/null
+bind '"\e[A": history-search-backward' 2>/dev/null
+bind '"\e[B": history-search-forward' 2>/dev/null
+
+command -v starship >/dev/null && eval "$(starship init bash)"
+command -v zoxide >/dev/null && eval "$(zoxide init bash)"
+if command -v fzf >/dev/null; then
+  [[ -r /usr/share/fzf/key-bindings.bash ]] && . /usr/share/fzf/key-bindings.bash
+  [[ -r /usr/share/fzf/completion.bash ]] && . /usr/share/fzf/completion.bash
+fi
+
+# Files
+if command -v eza >/dev/null; then
+  alias ls='eza -lh --group-directories-first --icons=auto'
+  alias lsa='ls -a'
+  alias lt='eza --tree --level=2 --long --icons --git'
+  alias lta='lt -a'
+fi
+alias ff="fzf --preview 'bat --style=numbers --color=always {}'"
+alias eff='$EDITOR "$(ff)"'
+alias ..='cd ..' ...='cd ../..' ....='cd ../../..'
+open() ( xdg-open "$@" >/dev/null 2>&1 & )
+
+# cd: real directories as usual, anything else through zoxide
+if command -v zoxide >/dev/null; then
+  zd() {
+    if (($# == 0)); then builtin cd ~ || return
+    elif [[ -d $1 ]]; then builtin cd "$1" || return
+    else z "$@" && printf '\U000F17A9 %s\n' "$PWD" || { echo "Error: Directory not found"; return 1; }
+    fi
+  }
+  alias cd=zd
+fi
+
+# Tools
+n() { if (($# == 0)); then command nvim .; else command nvim "$@"; fi; }
+alias d='docker'
+alias t='tmux attach || tmux new -s Work'
+alias cx='printf "\033[2J\033[3J\033[H" && claude --permission-mode auto'
+alias c='opencode'
+alias cy='codex'
+alias mup='mise up'
+
+# Git
+alias g='git'
+alias gcm='git commit -m'
+alias gcam='git commit -a -m'
+alias gcad='git commit -a --amend'
+
+[[ -r ~/.bashrc.local ]] && . ~/.bashrc.local

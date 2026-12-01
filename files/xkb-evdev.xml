@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xkbConfigRegistry SYSTEM "xkb.dtd">
+<!-- Registers the gbcy layout (files/xkb-gbcy) so layout lists and the Noctalia
+     bar show it as CY, Cymraeg (Macintosh). Installed by cachyos-setup
+     (steps/40-keyboard-layout.sh) as ~/.config/xkb/rules/evdev.xml;
+     libxkbregistry merges it with the system list. -->
+<xkbConfigRegistry version="1.1">
+  <layoutList>
+    <layout>
+      <configItem>
+        <name>gbcy</name>
+        <shortDescription>cy</shortDescription>
+        <description>Cymraeg (Macintosh)</description>
+        <countryList><iso3166Id>GB</iso3166Id></countryList>
+        <languageList><iso639Id>cym</iso639Id></languageList>
+      </configItem>
+    </layout>
+  </layoutList>
+</xkbConfigRegistry>

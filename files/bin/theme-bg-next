@@ -1,0 +1,22 @@
+#!/bin/bash
+# theme-bg-next   (cachyos-setup)  Super + Ctrl + Space
+# The current theme's next background, as Omarchy 3's omarchy-theme-bg-next:
+# the theme's backgrounds/ plus yours in ~/.config/theme/backgrounds/<theme>/.
+set -uo pipefail
+CURRENT="$HOME/.config/theme/current"
+name=$(cat "$CURRENT/theme.name" 2>/dev/null)
+link="$CURRENT/background"
+
+mapfile -d '' -t walls < <(find -L "$CURRENT/theme/backgrounds/" "$HOME/.config/theme/backgrounds/$name/" \
+  -maxdepth 1 -type f -print0 2>/dev/null | sort -z)
+if (( ${#walls[@]} == 0 )); then
+  notify-send "No background found for this theme" -t 2000
+  exec "$HOME/.local/bin/theme-bg-set" ""
+fi
+
+now=$(readlink "$link" 2>/dev/null)
+next=${walls[0]}
+for i in "${!walls[@]}"; do
+  if [[ ${walls[$i]} == "$now" ]]; then next=${walls[$(((i + 1) % ${#walls[@]}))]}; break; fi
+done
+exec "$HOME/.local/bin/theme-bg-set" "$next"

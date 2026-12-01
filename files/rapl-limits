@@ -1,0 +1,17 @@
+#!/bin/sh
+# Set the CPU package power limits: rapl-limits <PL1 watts> <PL2 watts>
+# PL1 is the sustained limit (averaged over the firmware's ~28 s window),
+# PL2 the short burst limit. Decimals are fine (the CPU works in 1/8 W steps).
+# Installed by cachyos-setup (steps/32-thermals.sh).
+set -eu
+z=/sys/class/powercap/intel-rapl:0
+[ $# -eq 2 ] || { echo "usage: rapl-limits <PL1 watts> <PL2 watts>" >&2; exit 2; }
+for w in "$1" "$2"; do
+  case $w in '' | . | *[!0-9.]* | *.*.*) echo "not a wattage: $w" >&2; exit 2 ;; esac
+done
+uw() { awk -v w="$1" 'BEGIN { printf "%d", w * 1000000 + 0.5 }'; }
+pl1=$(uw "$1")
+pl2=$(uw "$2")
+[ -d "$z" ] || modprobe intel_rapl_msr
+echo "$pl1" >"$z/constraint_0_power_limit_uw"
+echo "$pl2" >"$z/constraint_1_power_limit_uw"

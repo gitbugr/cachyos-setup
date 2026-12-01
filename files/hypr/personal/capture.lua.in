@@ -1,0 +1,14 @@
+-- Installed by cachyos-setup (steps/52-capture-keys.sh), with @KEY@ set to
+-- CAPTURE_KEY from setup.conf (default @KEY@, the key left of 1 on any
+-- layout; handy on laptops without Print Screen). Print works too.
+local capture = os.getenv("HOME") .. "/.local/bin/capture "
+local function run(arg) return hl.dsp.exec_cmd(capture .. arg) end
+
+bind("SUPER + @KEY@",                "Screenshot (region, saved + copied)", run("shot"))
+bind("SUPER + CTRL + SHIFT + @KEY@", "Screenshot to clipboard only",        run("copy"))
+bind("SUPER + ALT + @KEY@",          "Screen recording (again to stop)",    run("record"))
+bind("SUPER + SHIFT + @KEY@",        "Colour picker",                       run("pick"))
+bind("SUPER + CTRL + @KEY@",         "Extract text (OCR) from a region",    run("ocr"))
+-- External keyboards with Print Screen.
+bind("Print",                          "Screenshot",                          run("shot"))
+bind("ALT + Print",                    "Screen recording",                    run("record"))

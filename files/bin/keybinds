@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Super + K: searchable list of the key bindings, from the table Hyprland
+# writes at config load (files/hypr/binds.lua -> ~/.cache/hypr-keybinds.tsv).
+# Installed by cachyos-setup (steps/38-desktop.sh).
+#   keybinds           show the picker
+#   keybinds --print   print them to the terminal
+sheet="${XDG_CACHE_HOME:-$HOME/.cache}/hypr-keybinds.tsv"
+[[ -s $sheet ]] || { echo "no $sheet yet (reload Hyprland)" >&2; exit 1; }
+
+format() { awk -F'\t' '{ printf "%-34s  %s\n", $1, $2 }' "$sheet"; }
+
+if [[ ${1:-} == --print ]]; then format; exit 0; fi
+pkill -x fuzzel && exit 0
+format | fuzzel --dmenu --prompt "Keys  " --width 80 --lines 20 --no-run-if-empty >/dev/null

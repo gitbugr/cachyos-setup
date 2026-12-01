@@ -1,0 +1,14 @@
+# Installed by cachyos-setup's zswap step. The kernel command line already
+# asks for zswap; this turns it back on if anything early in boot (CachyOS's
+# zram udev rule writes N when a zram device appears) switched it off.
+[Unit]
+Description=Enable zswap in front of the disk swapfile
+After=systemd-tmpfiles-setup.service systemd-udev-settle.service
+ConditionPathExists=/sys/module/zswap/parameters/enabled
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo Y > /sys/module/zswap/parameters/enabled'
+
+[Install]
+WantedBy=multi-user.target

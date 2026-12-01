@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Route `claude` to Claude Code inside a Docker sandbox (sbx).
+# Wired in by the bash alias claude=claude-sandbox (steps/70-sandbox-claude.sh),
+# so it catches `claude` typed in an interactive terminal; scripts and pipes
+# never see the alias and run host Claude directly.
+#
+# Interactive sessions -> sandbox ($CLAUDE_SANDBOX, default claude-dev).
+# Everything else (pipes, -p, --version, subcommands like auth/mcp/update)
+# -> host Claude.
+# Force host: `claude-host ...` or CLAUDE_HOST=1 claude ...
+# Debug:      CLAUDE_SANDBOX_DRYRUN=1 claude ...   (prints the decision)
+
+sandbox=${CLAUDE_SANDBOX:-claude-dev}
+
+host() {
+  [[ -n ${CLAUDE_SANDBOX_DRYRUN:-} ]] && { echo "host: claude $*"; exit 0; }
+  exec claude "$@"   # no alias in a script: the real (mise) claude
+}
+
+[[ -n ${CLAUDE_HOST:-} ]] && host "$@"
+[[ -t 0 && -t 1 ]] || host "$@"
+command -v sbx >/dev/null || host "$@"
+
+subcommands=" auth config doctor install mcp migrate-installer plugin plugins setup-token update upgrade agents "
+args=()
+while (($#)); do
+  case $1 in
+    --permission-mode) shift 2 ;;          # the sandbox runs its own mode
+    --permission-mode=*|--dangerously-skip-permissions) shift ;;
+    -c|--continue|-r|--resume) args+=("$1"); shift ;;
+    --) shift; args+=("$@"); break ;;
+    -*) host "${args[@]}" "$@" ;;           # any other flag: host
+    *)
+      [[ $subcommands == *" $1 "* ]] && host "${args[@]}" "$@"
+      args+=("$@"); break ;;                 # positional prompt
+  esac
+done
+
+cmd=(sbx run --name "$sandbox")
+((${#args[@]})) && cmd+=(-- "${args[@]}")
+[[ -n ${CLAUDE_SANDBOX_DRYRUN:-} ]] && { echo "sandbox: ${cmd[*]}"; exit 0; }
+exec "${cmd[@]}"

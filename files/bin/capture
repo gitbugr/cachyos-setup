@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Screen capture for the Super + § keys (cachyos-setup, steps/52-capture-keys.sh).
+#   capture shot        select a region (or click a window); saved to
+#                       ~/Pictures/Screenshots and copied; click the
+#                       notification to annotate it in satty
+#   capture copy        select a region; to the clipboard only, nothing saved
+#   capture record      start recording a region to ~/Videos; run again to stop
+#   capture ocr         select a region; its text (tesseract) to the clipboard
+#   capture pick        colour picker; hex to the clipboard
+set -uo pipefail
+
+notify() { notify-send -a Capture "$@" 2>/dev/null || true; }
+region() { slurp -d 2>/dev/null; }
+
+case ${1:-shot} in
+  shot)
+    dir=$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Screenshots
+    mkdir -p "$dir"
+    g=$(region) || exit 0
+    f="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+    grim -g "$g" "$f" || exit 1
+    wl-copy --type image/png <"$f"
+    # Saved and copied, nothing on top; click the notification to annotate.
+    (
+      action=$(notify-send -a Capture -i "$f" -A default=Annotate --wait \
+        "Screenshot saved" "Copied too. Click to annotate.\n${f/#$HOME/\~}" 2>/dev/null)
+      [[ $action == default ]] && command -v satty >/dev/null &&
+        satty --filename "$f" --output-filename "$f" --early-exit --copy-command wl-copy
+    ) >/dev/null 2>&1 &
+    disown
+    ;;
+  copy)
+    g=$(region) || exit 0
+    grim -g "$g" - | wl-copy --type image/png && notify "Screenshot copied"
+    ;;
+  record)
+    if pkill -INT -f '^gpu-screen-recorder'; then
+      notify "Recording saved" "$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")"
+      exit 0
+    fi
+    dir=$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")
+    mkdir -p "$dir"
+    g=$(region) || exit 0
+    # slurp gives "X,Y WxH"; gpu-screen-recorder wants "WxH+X+Y".
+    read -r xy wh <<<"$g"
+    notify "Recording" "Super + Alt + § again to stop"
+    exec gpu-screen-recorder -w region -region "${wh}+${xy/,/+}" -f 60 -a default_output \
+      -o "$dir/recording-$(date +%Y-%m-%d_%H-%M-%S).mp4"
+    ;;
+  ocr)
+    g=$(region) || exit 0
+    text=$(grim -g "$g" - | tesseract - - -l eng 2>/dev/null)
+    [[ -n ${text//[[:space:]]/} ]] || { notify "No text found"; exit 1; }
+    printf '%s' "$text" | wl-copy && notify "Text copied" "${text:0:120}"
+    ;;
+  pick)
+    pkill hyprpicker || hyprpicker -a
+    ;;
+  *)
+    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

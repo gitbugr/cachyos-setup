@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""autoperf: switch to the performance power profile when the CPU is busy,
+and back once it goes quiet. Port of the Omarchy Auto Performance plugin
+(SpiraMirabilis/omarchy-autoperf) as a user service (cachyos-setup,
+steps/87-autoperf.sh). Talks to power-profiles-daemon via powerprofilesctl.
+
+Settings: ~/.config/autoperf/config (key=value, picked up live):
+  enabled=true
+  boost_from=balanced     balanced | power-saver | both: profiles it boosts from
+  up=60                   CPU % that counts as busy
+  up_samples=2            consecutive busy samples before boosting
+  idle=10                 CPU % that counts as idle
+  idle_secs=10            seconds of idle before dropping back
+  drop_to=previous        previous | balanced | power-saver
+  ac_only=false           only boost on AC power
+  interval=1              seconds between samples
+
+  autoperf            run (the service does this)
+  autoperf --status   print settings and the current profile
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "autoperf" / "config"
+DEFAULTS = {"enabled": True, "boost_from": "balanced", "up": 60, "up_samples": 2, "idle": 10,
+            "idle_secs": 10, "drop_to": "previous", "ac_only": False, "interval": 1}
+LIMITS = {"up": (20, 100), "idle": (0, 50), "idle_secs": (1, 120), "up_samples": (1, 60), "interval": (1, 60)}
+CHOICES = {"boost_from": ("balanced", "power-saver", "both"), "drop_to": ("previous", "balanced", "power-saver")}
+
+
+def parse_config(text: str) -> dict:
+    c = dict(DEFAULTS)
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = (s.strip() for s in line.split("=", 1))
+        if key in CHOICES and value in CHOICES[key]:
+            c[key] = value
+        elif key in ("enabled", "ac_only") and value in ("true", "false"):
+            c[key] = value == "true"
+        elif key in LIMITS:
+            try:
+                lo, hi = LIMITS[key]
+                c[key] = max(lo, min(hi, round(float(value))))
+            except ValueError:
+                pass
+    if c["idle"] >= c["up"]:
+        c["idle"] = max(LIMITS["idle"][0], c["up"] - 1)
+    return c
+
+
+@dataclass
+class State:
+    busy: int = 0                 # consecutive busy samples
+    idle_since: float | None = None
+    boosted_from: str | None = None   # profile we boosted from, while boosted
+
+
+def decide(c: dict, s: State, cpu: float, profile: str, on_ac: bool, now: float) -> str | None:
+    """Return the profile to switch to now, or None. Updates s."""
+    if s.boosted_from is not None and profile != "performance":
+        s.boosted_from = None          # someone changed it by hand: let go
+    if not c["enabled"]:
+        s.busy = 0
+        return None
+    if s.boosted_from is None:
+        s.idle_since = None
+        allowed = ("balanced", "power-saver") if c["boost_from"] == "both" else (c["boost_from"],)
+        if profile not in allowed or (c["ac_only"] and not on_ac):
+            s.busy = 0
+            return None
+        s.busy = s.busy + 1 if cpu >= c["up"] else 0
+        if s.busy >= c["up_samples"]:
+            s.busy = 0
+            s.boosted_from = profile
+            return "performance"
+        return None
+    # Boosted: drop back after idle_secs of quiet (or when AC is pulled with ac_only).
+    if c["ac_only"] and not on_ac:
+        target = s.boosted_from if c["drop_to"] == "previous" else c["drop_to"]
+        s.boosted_from, s.idle_since = None, None
+        return target
+    if cpu <= c["idle"]:
+        if s.idle_since is None:
+            s.idle_since = now
+        if now - s.idle_since >= c["idle_secs"]:
+            target = s.boosted_from if c["drop_to"] == "previous" else c["drop_to"]
+            s.boosted_from, s.idle_since = None, None
+            return target
+    else:
+        s.idle_since = None
+    return None
+
+
+def cpu_times() -> tuple[int, int]:
+    with open("/proc/stat") as f:
+        parts = [int(x) for x in f.readline().split()[1:]]
+    idle = parts[3] + (parts[4] if len(parts) > 4 else 0)
+    return sum(parts), idle
+
+
+def on_ac() -> bool:
+    for p in Path("/sys/class/power_supply").glob("*"):
+        try:
+            if (p / "type").read_text().strip() == "Mains":
+                return (p / "online").read_text().strip() == "1"
+        except OSError:
+            continue
+    return True  # no battery info: treat as plugged in
+
+
+def get_profile() -> str:
+    r = subprocess.run(["powerprofilesctl", "get"], capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+def set_profile(name: str) -> None:
+    subprocess.run(["powerprofilesctl", "set", name], check=False)
+
+
+def load() -> dict:
+    try:
+        return parse_config(CONFIG.read_text())
+    except OSError:
+        return dict(DEFAULTS)
+
+
+def main(argv: list[str]) -> int:
+    if "--status" in argv:
+        print(f"profile: {get_profile()}  ac: {on_ac()}  config: {CONFIG}")
+        for k, v in load().items():
+            print(f"  {k}={str(v).lower() if isinstance(v, bool) else v}")
+        return 0
+    s = State()
+    total0, idle0 = cpu_times()
+    while True:
+        c = load()
+        time.sleep(c["interval"])
+        total1, idle1 = cpu_times()
+        dt = max(1, total1 - total0)
+        cpu = 100.0 * (1 - (idle1 - idle0) / dt)
+        total0, idle0 = total1, idle1
+        profile = get_profile()
+        target = decide(c, s, cpu, profile, on_ac(), time.monotonic())
+        if target and target != profile:
+            set_profile(target)
+            print(f"{profile} -> {target} (cpu {cpu:.0f}%)", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(0)

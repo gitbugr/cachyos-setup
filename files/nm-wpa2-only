@@ -1,0 +1,19 @@
+#!/bin/bash
+# Installed by cachyos-setup (wifi-wpa2 step) as /usr/local/bin/nm-wpa2-only.
+# brcmfmac on the T2 Macs' BCM4364 can't do WPA3 (SAE): wpa_supplicant logs
+# "Failed to select authenticated key management type" and the connection
+# times out. NetworkManager still saves networks that offer WPA2 and WPA3 as
+# WPA3 (key-mgmt sae), so they never connect. This rewrites every Wi-Fi
+# profile set to sae as WPA2-PSK (PMF optional), keeping the saved password.
+# A WPA3-only network won't work on this chip either way.
+# Run by nm-wpa2-only.path whenever a connection profile is written.
+set -euo pipefail
+
+while IFS=: read -r uuid type; do
+  [[ $type == 802-11-wireless ]] || continue
+  [[ $(nmcli -g 802-11-wireless-security.key-mgmt connection show "$uuid") == sae ]] || continue
+  nmcli connection modify "$uuid" \
+    802-11-wireless-security.key-mgmt wpa-psk \
+    802-11-wireless-security.pmf optional
+  echo "switched $(nmcli -g connection.id connection show "$uuid") ($uuid) from WPA3 to WPA2"
+done < <(nmcli -g UUID,TYPE connection show)

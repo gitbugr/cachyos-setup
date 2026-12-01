@@ -1,0 +1,7 @@
+[Unit]
+Description=Page out idle app memory (cachyos-setup idle-reclaim)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/idle-reclaim
+# Environment=IDLE_RECLAIM_TARGET_AVAIL=50 IDLE_RECLAIM_MAX_PSI=0.50 IDLE_RECLAIM_PERCENT=1

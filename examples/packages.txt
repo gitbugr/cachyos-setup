@@ -1,0 +1,116 @@
+# Packages the apps step installs (repo first, AUR via paru otherwise).
+# Built from the Omarchy machine's explicitly installed packages, minus
+# Omarchy's own tools, drivers/base that CachyOS installs itself, and things
+# other steps own (fcitx5, voxtype, netbird, docker-sbx, capture tools).
+# One per line; "#" starts a comment. tests/check-packages.sh checks every
+# name exists in the CachyOS/Arch repos or the AUR.
+
+# --- apps
+anki
+bitwarden
+bitwarden-cli
+helium-browser-bin
+zen-browser-bin          # AUR
+signal-desktop
+obsidian
+localsend-bin            # AUR
+libreoffice-fresh
+mpv
+mpv-mpris
+imv
+evince
+pinta
+sushi
+nautilus-python
+gnome-disk-utility
+moonlight-qt
+zoom                     # AUR
+emacs-wayland
+
+# --- terminal tools
+neovim
+tmux
+starship
+zoxide
+eza
+fzf
+bat
+fd
+ripgrep
+jq
+gum
+tldr
+plocate
+man-db
+lazygit
+btop
+fastfetch
+mise
+yt-dlp
+ffmpeg
+ffmpegthumbnailer
+imagemagick
+qrencode
+zbar
+inxi
+whois
+inetutils
+socat
+inotify-tools
+expac
+pacman-contrib
+unzip
+less
+bash-completion
+tree-sitter-cli
+luarocks
+lua51
+ruby
+go
+python-gobject
+
+# --- desktop bits
+gnome-keyring
+libsecret
+gvfs-mtp
+gvfs-nfs
+gvfs-smb
+udiskie
+exfatprogs
+dosfstools
+power-profiles-daemon
+pamixer
+ddcutil
+bluez-utils
+bolt
+system-config-printer
+cups-pk-helper
+xdg-terminal-exec
+woff2-font-awesome
+papirus-icon-theme       # (Omarchy used Yaru, an AUR build that takes ages)
+gnome-themes-extra
+tzupdate                 # AUR
+
+# --- hardware video / audio (MacBook: Intel iGPU, T2 audio via chwd)
+intel-media-driver
+libva-utils
+vpl-gpu-rt
+vulkan-intel
+sof-firmware
+alsa-utils
+
+# --- dev
+docker
+docker-buildx
+docker-compose
+ufw-docker               # AUR
+mariadb-libs
+postgresql-libs
+dotnet-runtime
+qemu-user-static-binfmt
+
+# --- Windows apps (you had these on Omarchy)
+wine
+wine-mono
+wine-gecko
+winetricks
