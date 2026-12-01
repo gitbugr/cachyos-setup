@@ -31,7 +31,7 @@ gen_keys() {
     echo "bind(\"$keys\", \"$desc\", hl.dsp.exec_cmd(\"vicinae $link\"))"
   done
   [[ -n $LOOKUP_DEEPLINK ]] &&
-    echo "bind(\"SUPER + D\", \"Look up the highlighted text\", hl.dsp.exec_cmd(os.getenv(\"HOME\") .. \"/.local/bin/lookup-selection\"))"
+    echo "bind(\"$LOOKUP_KEY\", \"Look up the highlighted text\", hl.dsp.exec_cmd(os.getenv(\"HOME\") .. \"/.local/bin/lookup-selection\"))"
   return 0
 }
 gen_lookup() {

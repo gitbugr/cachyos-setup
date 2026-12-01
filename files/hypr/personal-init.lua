@@ -13,6 +13,7 @@ local order = {
   "close-tabs",    -- 55-close-tabs
   "dictation",     -- 65-dictation
   "raycast",       -- 80-raycast-extensions
+  "dictionary",    -- 85-dictionary
   "local",         -- yours: never written by setup
 }
 for _, name in ipairs(order) do

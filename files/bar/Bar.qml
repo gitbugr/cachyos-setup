@@ -328,20 +328,25 @@ PanelWindow {
 
   Component {
     id: dictW
-    // Look up the highlighted text (LOOKUP_DEEPLINK in setup.conf; hidden
-    // when it isn't set): ~/.local/bin/lookup-selection.
+    // The book: the dictionary (DICTIONARY=yes) if it's installed, else
+    // the LOOKUP_DEEPLINK command; right-click is the other one. Hidden when
+    // neither is set up.
     IconItem {
       id: lookupItem
-      property bool available: false
-      visible: available
+      property bool hasDictionary: false
+      property bool hasLookup: false
+      visible: hasDictionary || hasLookup
       width: visible ? implicitWidth : 0
       text: "\u{F05DA}"
       Process {
         running: true
-        command: ["test", "-x", bar.bin + "lookup-selection"]
-        onExited: code => lookupItem.available = code === 0
+        command: ["sh", "-c", "test -f \"$HOME/.config/quickshell/dictionary/shell.qml\" && echo d; test -x \"$HOME/.local/bin/lookup-selection\" && echo l; true"]
+        stdout: StdioCollector {
+          onStreamFinished: { lookupItem.hasDictionary = this.text.indexOf("d") >= 0; lookupItem.hasLookup = this.text.indexOf("l") >= 0 }
+        }
       }
-      function leftClick() { bar.run(bar.bin + "lookup-selection") }
+      function leftClick() { bar.run(hasDictionary ? "qs -c dictionary ipc call dictionary toggle" : bar.bin + "lookup-selection") }
+      function rightClick() { bar.run(hasDictionary && hasLookup ? bar.bin + "lookup-selection" : bar.bin + "dictionary-lookup") }
     }
   }
 
