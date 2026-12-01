@@ -8,7 +8,7 @@
 # installed Vicinae), into ~/.local/share/vicinae/extensions. Extension
 # preferences (API keys...) are set in Vicinae's settings, Extensions tab.
 # --force rebuilds them.
-DESC="Raycast extensions in Vicinae (RAYCAST_EXTENSIONS), their keys, Super + D lookup"
+DESC="Raycast extensions in Vicinae (RAYCAST_EXTENSIONS), their keys, a selection lookup"
 
 source "$ROOT/lib/common.sh"
 

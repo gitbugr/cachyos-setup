@@ -66,7 +66,8 @@ real config.
 | `PACKAGES_FILE` `MISE_TOOLS` | - | Extra packages (one per line) and mise tools |
 | `LOGIN_SHELL` | keep | `bash` for bash + starship, zoxide, eza, fzf |
 | `AUTOPERF` `NETBIRD` `DICTATION` `DOCKER_SANDBOXES` `CLAUDE_SANDBOX` | no | Optional extras |
-| `RAYCAST_EXTENSIONS` `RAYCAST_KEYS` `LOOKUP_DEEPLINK` | - | Raycast extensions to build into Vicinae, keys for them, and a Super + D "look up the selection" command |
+| `DICTIONARY` | no | Dictionary popup on Super + D: 23 Wiktionary editions, English offline (Webster's 1913) |
+| `RAYCAST_EXTENSIONS` `RAYCAST_KEYS` `LOOKUP_DEEPLINK` `LOOKUP_KEY` | - | Raycast extensions to build into Vicinae, keys for them, and a "look up the selection" command (Super + D unless the dictionary has it) |
 
 Your own Hyprland tweaks go in `~/.config/hypr/personal/local.lua`, which
 setup never touches.
@@ -82,7 +83,7 @@ setup never touches.
 | `desktop` | always | Bar, Vicinae, notifications, SwayOSD, hyprlock/hypridle, themes, Omarchy's look and keys, your apps |
 | `keyboard-layout`, `touchpad`, `capture-keys`, `close-tabs` | always | From setup.conf; Super + W closes the browser tab first |
 | `apps` | always | `PACKAGES_FILE`, `MISE_TOOLS`, power profiles, Bluetooth |
-| `shell`, `netbird`, `dictation`, `sbx`, `sandbox-claude`, `autoperf`, `raycast-extensions` | when enabled | The optional extras above |
+| `shell`, `netbird`, `dictation`, `sbx`, `sandbox-claude`, `autoperf`, `raycast-extensions`, `dictionary` | when enabled | The optional extras above |
 
 ## Keys
 
